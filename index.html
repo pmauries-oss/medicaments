@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Mes médicaments</title>
+<link rel="apple-touch-icon" href="icone.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icone.png">
+<meta name="apple-mobile-web-app-title" content="Médicaments">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15191c);--ink:light-dark(#14202a,#f3f5f6);--soft:light-dark(#edf1f3,#242b30);--line:light-dark(#6d7a84,#8b98a1);--p:#0b5c6b;--due:#ffd23f;--ok:light-dark(#17663a,#8fdcae);--bad:light-dark(#b3201b,#ffaaa4)}
+body.p1{--p:#7a2a5c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:20px/1.45 system-ui,-apple-system,Roboto,sans-serif;overflow-wrap:anywhere}
+main{max-width:680px;margin:auto;padding:16px 16px 60px}
+h1{font-size:34px;line-height:1.1;margin:0}h2{font-size:26px;line-height:1.2;margin:34px 0 10px}h3{font-size:22px;margin:0}p{margin:8px 0}
+button,input,select{font:inherit;color:inherit;border-radius:12px;min-height:54px}
+button{border:2px solid var(--line);background:var(--bg);padding:10px 16px;font-weight:600;cursor:pointer}
+button.main{background:var(--p);border-color:var(--p);color:#fff;width:100%}
+button.wide{width:100%;margin-top:10px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid #2f80ed;outline-offset:2px}
+input,select{width:100%;border:2px solid var(--line);background:var(--bg);padding:10px 12px}
+label{display:block;margin:14px 0 0;font-weight:600}
+[hidden]{display:none!important}
+header{background:var(--p);color:#fff}
+header>div{max-width:680px;margin:auto;padding:22px 16px}
+header p{margin:4px 0 0}
+.tabs{display:flex;gap:10px;margin-top:16px}
+.tabs button{flex:1;background:transparent;color:#fff;border-color:#fff}
+.tabs button[aria-pressed=true]{background:#fff;color:#14202a}
+.slot{background:var(--soft);border-radius:18px;padding:18px;margin-top:16px}
+.slot.due{background:var(--due);color:#14202a}
+.slot .h{font-size:36px;font-weight:700;line-height:1.1}
+.slot ul{list-style:none;margin:12px 0;padding:0}.slot li{padding:8px 0;border-top:1px solid currentColor}
+.slot li b{font-size:23px;display:block}
+.slot button.take{min-height:76px;font-size:26px}
+.done{color:var(--ok);font-weight:700;font-size:23px}
+.late{font-weight:700}
+.row{display:flex;gap:10px;margin-top:10px}.row>*{flex:1}
+.days{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.days label{margin:0;display:flex;align-items:center;gap:6px;background:var(--soft);padding:8px 12px;border-radius:12px;font-weight:500}
+input[type=checkbox]{width:26px;height:26px;min-height:0;flex:none}
+.med{border-top:2px solid var(--soft);padding:14px 0}
+.note{font-size:18px}.bad{color:var(--bad);font-weight:700}
+#photos img{display:block;width:100%;height:auto;border-radius:12px;margin:10px 0}
+dialog{border:0;border-radius:18px;padding:22px;max-width:520px;width:calc(100% - 32px);background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#000a}
+</style>
+</head>
+<body>
+<header><div><h1 id="title">Mes médicaments</h1><p id="date"></p><div class="tabs" id="tabs"></div></div></header>
+<main>
+<section id="today">
+  <div id="slots"></div>
+  <p class="note" id="advice">En cas d'oubli ou de doute, ne doublez pas la prise : appelez le pharmacien ou le médecin. Urgence : 15 ou 112.</p>
+  <button class="wide" id="toRx"></button>
+  <button class="wide" id="sms">Envoyer un SMS à la famille</button>
+  <button class="wide" id="toSet">Réglages</button>
+</section>
+
+<section id="rx" hidden>
+  <button id="rxBack">Retour aux médicaments</button>
+  <h2 id="rxTitle"></h2>
+  <button class="main" id="shoot">Prendre une photo</button>
+  <button class="wide" id="pick">Choisir une photo déjà prise</button>
+  <input type="file" id="cam" accept="image/*" capture="environment" hidden>
+  <input type="file" id="gal" accept="image/*" multiple hidden>
+  <p class="note" id="rxMsg" role="status"></p>
+  <div id="photos"></div>
+  <p class="note">Les photos restent dans ce téléphone. Gardez toujours l'ordonnance papier.</p>
+</section>
+
+<section id="settings" hidden>
+  <button id="back">Retour aux médicaments</button>
+
+  <h2>Les personnes</h2>
+  <label>Première personne<input id="n0" maxlength="30"></label>
+  <label>Deuxième personne<input id="n1" maxlength="30"></label>
+  <label>Portable de la famille (pour le SMS)<input id="tel" type="tel" maxlength="20"></label>
+
+  <h2 id="medTitle"></h2>
+  <p class="note">Recopiez l'ordonnance. Pour l'autre personne, changez de prénom en haut.</p>
+  <div id="meds"></div>
+  <form id="form">
+    <h3 id="formTitle" style="margin-top:18px">Ajouter un médicament</h3>
+    <label>Nom et dosage<input id="fName" required maxlength="80"></label>
+    <label>Quantité à prendre<input id="fQty" required maxlength="60"></label>
+    <label>Consigne (facultatif)<input id="fNote" maxlength="100"></label>
+    <label>Heures de prise</label><div id="times"></div>
+    <button type="button" id="addTime" class="wide">Ajouter une heure</button>
+    <label>Jours</label><div class="days" id="days"></div>
+    <label>Dernier jour (vide si traitement permanent)<input type="date" id="fEnd"></label>
+    <p class="bad" id="fErr" role="alert"></p>
+    <button class="main">Enregistrer</button>
+    <button type="button" class="wide" id="cancel" hidden>Annuler la modification</button>
+  </form>
+
+  <h2>Les alertes</h2>
+  <p>À faire sur le téléphone de la personne. L'agenda sonne même si cette page est fermée.</p>
+  <button class="wide" id="test">1. Tester : alerte dans 3 minutes</button>
+  <div class="days" style="margin-top:14px"><label><input type="checkbox" id="again"> Deuxième rappel 15 minutes après</label></div>
+  <button class="main wide" id="ics"></button>
+  <p class="note">Le téléphone propose d'ajouter les événements : acceptez tout. Après un changement de traitement, supprimez d'abord les anciennes alertes dans l'agenda, puis recommencez.</p>
+  <p class="bad" id="stale" hidden>Le traitement a changé depuis la dernière création des alertes : il faut les refaire.</p>
+
+  <h2>Copier sur leur téléphone</h2>
+  <p>Le lien contient les prénoms et les traitements. Envoyez-le seulement à la famille.</p>
+  <button class="wide" id="share">Envoyer le lien de réglage</button>
+
+  <h2>Les 7 derniers jours</h2>
+  <div id="hist"></div>
+</section>
+</main>
+<dialog id="dlg"><p id="dText"></p><button class="main" id="dYes"></button><button class="wide" id="dNo"></button></dialog>
+
+<script>
+{
+const $=i=>document.getElementById(i), KEY='medicaments-v1';
+const J=['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'], B=['SU','MO','TU','WE','TH','FR','SA'], ORDER=[1,2,3,4,5,6,0];
+const pad=n=>String(n).padStart(2,'0');
+const day=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const hm=t=>t.replace(':',' h ');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const blank=()=>({people:['Evelyne','Alain'],tel:'',again:true,meds:[],log:{},who:0,sig:['','']});
+let S=blank(), editing=null, saveOk=true;
+try{S=Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+S.people=S.people.map((n,i)=>n===['Belle-mère','Beau-père'][i]?blank().people[i]:n);
+const de=n=>(/^[aeiouyàâéèêëîïôöùûüh]/i.test(n)?"d'":'de ')+n;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));saveOk=true}catch(e){if(saveOk){saveOk=false;ask("Ce navigateur refuse d'enregistrer. Ouvrez la page hors navigation privée.",'Compris')}}}
+
+function ask(text,yes,no){return new Promise(r=>{
+  $('dText').textContent=text;$('dYes').textContent=yes;$('dNo').textContent=no||'';$('dNo').hidden=!no;
+  const end=v=>{$('dlg').onclose=null;if($('dlg').open)$('dlg').close();r(v)};
+  $('dYes').onclick=()=>end(true);$('dNo').onclick=()=>end(false);$('dlg').onclose=()=>end(false);
+  if(!$('dlg').open)$('dlg').showModal()})}
+
+const active=(m,ds)=>{const [y,mo,d]=ds.split('-').map(Number);return ds>=m.start&&(!m.end||ds<=m.end)&&m.days.includes(new Date(y,mo-1,d).getDay())};
+function slots(p,ds){const o={};for(const m of S.meds)if(m.p===p&&active(m,ds))for(const t of m.times)(o[t]=o[t]||[]).push(m);
+  return Object.keys(o).sort().map(t=>({t,meds:o[t]}))}
+const lk=(p,ds,t)=>p+'|'+ds+'|'+t;
+const state=(p,ds,s)=>{const l=S.log[lk(p,ds,s.t)]||{};return{l,left:s.meds.filter(m=>!l[m.id])}};
+const mins=t=>{const [h,m]=t.split(':');return h*60+ +m};
+const nowMin=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
+
+let lastDue='';
+function draw(){
+  const p=S.who, now=new Date(), ds=day(now), nm=nowMin();
+  document.body.className='p'+p;
+  $('title').textContent='Médicaments '+de(S.people[p]);
+  $('date').textContent=now.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+  $('tabs').innerHTML=S.people.map((n,i)=>`<button data-p="${i}" aria-pressed="${i===p}">${esc(n)}</button>`).join('');
+  $('toRx').textContent='Ordonnances '+de(S.people[p]);
+  const list=slots(p,ds);
+  $('slots').innerHTML=list.map(s=>{
+    const {l,left}=state(p,ds,s), d=nm-mins(s.t), due=left.length&&d>=0;
+    const last=Object.values(l).map(x=>x.t).sort().pop();
+    return `<div class="slot ${due?'due':''}"><div class="h">${hm(s.t)}</div>
+    ${due?`<div class="late">${d>60?'Pas encore coché':"C'est l'heure"}</div>`:''}
+    <ul>${s.meds.map(m=>`<li><b>${esc(m.name)}</b>${esc(m.qty)}${m.note?'<br>'+esc(m.note):''}${l[m.id]&&left.length?'<br>Déjà pris à '+hm(l[m.id].t):''}</li>`).join('')}</ul>
+    ${left.length?`<button class="main take" data-take="${s.t}">J'ai pris</button>`
+      :`<div class="done">Pris à ${hm(last)}</div><button class="wide" data-undo="${s.t}">Je me suis trompé</button>`}</div>`}).join('')
+    ||(S.meds.some(m=>m.p===p)?'<h2>Rien à prendre aujourd\'hui</h2>':'<h2>Aucun médicament enregistré</h2><p>Ouvrez les réglages pour recopier l\'ordonnance.</p>');
+  const dueKey=S.people.map((_,q)=>slots(q,ds).filter(s=>mins(s.t)<=nm&&state(q,ds,s).left.length).map(s=>lk(q,ds,s.t)).join()).join();
+  if(dueKey&&dueKey!==lastDue)beep();lastDue=dueKey;
+}
+let ac;addEventListener('pointerdown',()=>{try{ac=ac||new AudioContext();ac.resume()}catch(e){}});
+function beep(){if(!ac||ac.state!=='running')return;for(let i=0;i<4;i++){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.value=.3;o.connect(g).connect(ac.destination);o.start(ac.currentTime+i*.5);o.stop(ac.currentTime+i*.5+.3)}}
+
+$('tabs').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;S.who=+b.dataset.p;save();resetForm();draw();drawSet();if(!$('rx').hidden)drawRx()};
+$('slots').onclick=async e=>{
+  const b=e.target.closest('button');if(!b)return;const p=S.who,ds=day(new Date()),t=b.dataset.take||b.dataset.undo,k=lk(p,ds,t);
+  if(b.dataset.undo){if(await ask('Effacer la prise de '+hm(t)+' ?','Oui, effacer','Non')){delete S.log[k];save();draw()}return}
+  if(mins(t)-nowMin()>60&&!await ask('Cette prise est prévue à '+hm(t)+'. Vous venez vraiment de la prendre ?',"Oui, c'est pris",'Non'))return;
+  const s=slots(p,ds).find(x=>x.t===t);if(!s){draw();return}
+  const d=new Date(),l=S.log[k]=S.log[k]||{};
+  for(const m of s.meds)if(!l[m.id])l[m.id]={t:pad(d.getHours())+':'+pad(d.getMinutes()),n:m.name};
+  const old=new Date();old.setDate(old.getDate()-60);for(const x in S.log)if(x.split('|')[1]<day(old))delete S.log[x];
+  save();draw()};
+$('sms').onclick=()=>{
+  if(!S.tel){ask("Ajoutez d'abord le portable de la famille dans les réglages.",'Compris');return}
+  const ds=day(new Date()),L=slots(S.who,ds).map(s=>{const {l,left}=state(S.who,ds,s);return hm(s.t)+' : '+(left.length?(Object.keys(l).length?'pris en partie':'pas encore pris'):'pris à '+hm(Object.values(l).map(x=>x.t).sort().pop()))});
+  location.href='sms:'+S.tel.replace(/[^+\d]/g,'')+(/iPhone|iPad|Mac/.test(navigator.userAgent)?'&':'?')+'body='+encodeURIComponent('Médicaments '+de(S.people[S.who])+" aujourd'hui\n"+(L.join('\n')||'Rien de prévu'))};
+
+function show(set){$('settings').hidden=!set;$('today').hidden=set;$('rx').hidden=true;$('photos').innerHTML='';if(set){resetForm();drawSet()}else draw();scrollTo(0,0)}
+$('toSet').onclick=()=>show(true);$('back').onclick=()=>show(false);
+const sig=p=>JSON.stringify([S.people[p],S.again,S.meds.filter(m=>m.p===p).map(({name,qty,note,times,days,end})=>[name,qty,note,times,days,end])]);
+function drawSet(){
+  $('n0').value=S.people[0];$('n1').value=S.people[1];$('tel').value=S.tel;$('again').checked=S.again;
+  drawMeds();
+}
+function drawMeds(){
+  const p=S.who;$('medTitle').textContent='Traitement '+de(S.people[p]);
+  $('ics').textContent='2. Créer les alertes '+de(S.people[p]);
+  $('stale').hidden=!S.sig[p]||S.sig[p]===sig(p);
+  $('meds').innerHTML=S.meds.filter(m=>m.p===p).map(m=>`<div class="med"><h3>${esc(m.name)}</h3><div>${esc(m.qty)}${m.note?', '+esc(m.note):''}</div><div>${m.times.map(hm).join(', ')} · ${m.days.length===7?'tous les jours':ORDER.filter(d=>m.days.includes(d)).map(d=>J[d]).join(', ')}${m.end?' · jusqu\'au '+m.end.split('-').reverse().join('/'):''}</div><div class="row"><button data-edit="${esc(m.id)}">Modifier</button><button data-del="${esc(m.id)}">Supprimer</button></div></div>`).join('')||'<p>Aucun médicament pour le moment.</p>';
+  let h='';const nm=nowMin();
+  for(let i=0;i<7;i++){const d=new Date();d.setDate(d.getDate()-i);const ds=day(d),m={};
+    for(const s of slots(p,ds)){const {l,left}=state(p,ds,s);if(left.length)m[s.t]=i===0&&mins(s.t)>nm?'à venir':'<span class="bad">non coché'+(Object.keys(l).length?' en partie':'')+'</span>'}
+    for(const k in S.log){const [q,x,t]=k.split('|');if(+q===p&&x===ds&&!m[t])m[t]='pris à '+hm(Object.values(S.log[k]).map(v=>v.t).sort().pop())}
+    const ts=Object.keys(m).sort();if(ts.length)h+=`<div class="med"><b>${d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}</b>${ts.map(t=>`<div>${hm(t)} : ${m[t]}</div>`).join('')}</div>`}
+  $('hist').innerHTML=h||'<p>Pas encore de prise.</p>';
+}
+[0,1].forEach(i=>$('n'+i).onchange=e=>{S.people[i]=e.target.value.trim()||blank().people[i];save();draw();drawMeds()});
+$('tel').onchange=e=>{S.tel=e.target.value.trim();save()};
+$('again').onchange=e=>{S.again=e.target.checked;save();drawMeds()};
+
+const timeRow=v=>{const r=document.createElement('div');r.className='row';r.innerHTML='<input type="time" required aria-label="Heure de prise"><button type="button">Retirer</button>';r.firstChild.value=v||'';r.lastChild.onclick=()=>{if($('times').children.length>1)r.remove()};$('times').append(r)};
+$('days').innerHTML=ORDER.map(d=>`<label><input type="checkbox" value="${d}" checked> ${J[d]}</label>`).join('');
+function resetForm(m){editing=m?m.id:null;$('formTitle').textContent=m?'Modifier '+m.name:'Ajouter un médicament';$('cancel').hidden=!m;$('fErr').textContent='';
+  $('fName').value=m?m.name:'';$('fQty').value=m?m.qty:'';$('fNote').value=m?m.note:'';$('fEnd').value=m?m.end:'';
+  $('times').innerHTML='';(m?m.times:['']).forEach(timeRow);
+  for(const c of $('days').querySelectorAll('input'))c.checked=!m||m.days.includes(+c.value)}
+$('addTime').onclick=()=>timeRow();$('cancel').onclick=()=>resetForm();
+$('form').onsubmit=e=>{e.preventDefault();
+  const days=[...$('days').querySelectorAll('input:checked')].map(c=>+c.value), times=[...new Set([...$('times').querySelectorAll('input')].map(i=>i.value))].sort(), end=$('fEnd').value, today=day(new Date());
+  const name=$('fName').value.trim(),qty=$('fQty').value.trim();
+  const err=!name||!qty?'Indiquez le nom et la quantité.':!days.length?'Choisissez au moins un jour.':end&&end<today?'Le dernier jour est déjà passé.':'';
+  $('fErr').textContent=err;if(err)return;
+  const v={p:S.who,name,qty,note:$('fNote').value.trim(),times,days,end,start:today};
+  const m=S.meds.find(x=>x.id===editing);if(m)Object.assign(m,v);else S.meds.push(Object.assign({id:uid()},v));
+  save();resetForm();draw();drawMeds();$('medTitle').scrollIntoView()};
+$('meds').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const m=S.meds.find(x=>x.id===(b.dataset.edit||b.dataset.del));if(!m)return;
+  if(b.dataset.edit){resetForm(m);$('formTitle').scrollIntoView()}
+  else if(await ask('Supprimer '+m.name+' du traitement ?','Supprimer','Garder')){S.meds=S.meds.filter(x=>x!==m);save();resetForm();draw();drawMeds()}};
+
+/* Agenda : heures « flottantes », donc l'heure locale du téléphone */
+const T=s=>s.replace(/\\/g,'\\\\').replace(/[;,]/g,'\\$&').replace(/\n/g,'\\n');
+function fold(l){const e=new TextEncoder();let out='',n=0;for(const c of l){const b=e.encode(c).length;if(n+b>73){out+='\r\n ';n=1}out+=c;n+=b}return out}
+const loc=d=>day(d).replace(/-/g,'')+'T'+pad(d.getHours())+pad(d.getMinutes())+'00';
+function ev(id,d,sum,desc,rule){return['BEGIN:VEVENT','UID:'+id+'@mes-medicaments','DTSTAMP:'+new Date().toISOString().replace(/[-:]|\.\d+/g,''),'DTSTART:'+loc(d),'DURATION:PT5M',...(rule?[rule]:[]),'SUMMARY:'+T(sum),'DESCRIPTION:'+T(desc),'TRANSP:TRANSPARENT','BEGIN:VALARM','ACTION:DISPLAY','TRIGGER:PT0M','DESCRIPTION:'+T(sum),'END:VALARM','END:VEVENT']}
+const cal=e=>['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Mes medicaments//FR','CALSCALE:GREGORIAN',...e,'END:VCALENDAR',''].map(fold).join('\r\n');
+function buildIcs(p){
+  const g={},today=day(new Date());
+  for(const m of S.meds)if(m.p===p&&(!m.end||m.end>=today))for(const t of m.times){const k=[t,[...m.days].sort().join(''),m.end].join('|');(g[k]=g[k]||[]).push(m)}
+  const out=[];
+  for(const k of Object.keys(g).sort()){const [t,ds,end]=k.split('|'),[h,mi]=t.split(':').map(Number);
+    const d=new Date();d.setHours(h,mi,0,0);
+    if(d<new Date())d.setDate(d.getDate()+1);
+    while(!ds.includes(d.getDay()))d.setDate(d.getDate()+1);
+    d.setHours(h,mi,0,0);
+    if(end&&day(d)>end)continue;
+    const rule='RRULE:FREQ=WEEKLY;BYDAY='+[...ds].map(x=>B[x]).join(',')+(end?';UNTIL='+end.replace(/-/g,'')+'T235959':'');
+    const desc=g[k].map(m=>m.name+' : '+m.qty+(m.note?' ('+m.note+')':'')).join('\n'), id='p'+p+'-'+k.replace(/\D/g,'');
+    out.push(...ev(id,d,'Médicaments '+de(S.people[p])+' : '+g[k].map(m=>m.name).join(', '),desc,rule));
+    const d2=new Date(d);d2.setMinutes(d2.getMinutes()+15);
+    if(S.again&&day(d2)===day(d))out.push(...ev(id+'-b',d2,S.people[p]+' : médicaments de '+hm(t)+' bien pris ?',"Vérifiez dans l'appli avant de prendre quoi que ce soit.\n"+desc,rule));
+  }
+  return out.length?cal(out):''}
+function openIcs(text,name){const ios=/iPhone|iPad/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+  const a=document.createElement('a'),u=URL.createObjectURL(new Blob([text],{type:'text/calendar;charset=utf-8'}));
+  a.href=u;if(!ios)a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+$('ics').onclick=()=>{const x=buildIcs(S.who);if(!x){ask("Aucune prise à venir : ajoutez d'abord un médicament.",'Compris');return}S.sig[S.who]=sig(S.who);save();drawMeds();openIcs(x,'alertes-medicaments.ics')};
+$('test').onclick=()=>{const d=new Date();d.setMinutes(d.getMinutes()+3,0,0);openIcs(cal(ev('test-'+uid(),d,'Test : alerte médicaments','Si vous voyez cette alerte, tout fonctionne.')),'test-alerte.ics')};
+
+/* Lien de réglage : les données sont après le #, jamais envoyées au serveur */
+const enc=o=>btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const dec=s=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
+$('share').onclick=async()=>{const url=location.href.split('#')[0]+'#r='+enc({people:S.people,tel:S.tel,again:S.again,meds:S.meds,who:S.who});
+  try{if(navigator.share){await navigator.share({title:'Mes médicaments',url});return}}catch(e){if(e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(url);ask('Lien copié. Collez-le dans un message.','Compris')}catch(e){ask(url,'Fermer')}};
+async function importLink(){
+  if(!location.hash.startsWith('#r='))return;let o;
+  try{o=dec(location.hash.slice(3));
+    const str=(x,n)=>String(x??'').slice(0,n);
+    o={people:[0,1].map(i=>str(o.people[i],30)),tel:str(o.tel,20),again:!!o.again,who:o.who===1?1:0,
+      meds:o.meds.map(m=>({id:str(m.id,40),p:m.p===1?1:0,name:str(m.name,80),qty:str(m.qty,60),note:str(m.note,100),times:m.times.filter(t=>/^([01]\d|2[0-3]):[0-5]\d$/.test(t)),days:m.days.filter(d=>B[d]),end:/^\d{4}-\d\d-\d\d$/.test(m.end)?m.end:'',start:/^\d{4}-\d\d-\d\d$/.test(m.start)?m.start:day(new Date())}))}
+  }catch(e){o=null}
+  history.replaceState(null,'',location.pathname+location.search);
+  if(!o){ask('Ce lien de réglage est incomplet. Demandez-en un nouveau.','Compris');return}
+  if(await ask('Installer les traitements '+o.people.map(de).join(' et ')+' sur ce téléphone ?'+(S.meds.length?' Ils remplacent ceux déjà enregistrés.':''),'Installer','Annuler')){Object.assign(S,o);save();show(false)}}
+/* Photos d'ordonnances : gardées dans le téléphone (IndexedDB) */
+const db=()=>new Promise((ok,no)=>{const q=indexedDB.open('ordonnances',1);q.onupgradeneeded=()=>q.result.createObjectStore('photos',{keyPath:'id'});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
+const tx=async(mode,f)=>{const d=await db();return new Promise((ok,no)=>{const t=d.transaction('photos',mode),q=f(t.objectStore('photos'));t.oncomplete=()=>{d.close();ok(q.result)};t.onerror=t.onabort=()=>{d.close();no(t.error)}})};
+function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),i=new Image();
+  i.onload=()=>{const k=Math.min(1,2200/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(i.naturalWidth*k);c.height=Math.round(i.naturalHeight*k);
+    c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);const x=c.toDataURL('image/jpeg',.85);x.length>100?ok(x):no()};
+  i.onerror=()=>{URL.revokeObjectURL(u);no()};i.src=u})}
+async function drawRx(){const p=S.who;$('rxTitle').textContent='Ordonnances '+de(S.people[p]);$('rxMsg').textContent='';
+  let L=[];try{L=await tx('readonly',o=>o.getAll())}catch(e){$('rxMsg').textContent="Ce navigateur ne permet pas de garder les photos. Ouvrez la page hors navigation privée."}
+  if(p!==S.who||$('rx').hidden)return;
+  L=L.filter(x=>x.p===p).sort((a,b)=>b.at-a.at);$('photos').innerHTML='';
+  if(!L.length)$('photos').innerHTML='<p>Aucune ordonnance photographiée.</p>';
+  for(const x of L){const d=document.createElement('div');d.className='med';const h=document.createElement('b'),i=new Image(),b=document.createElement('button');
+    h.textContent='Ajoutée le '+new Date(x.at).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});i.alt='Ordonnance '+de(S.people[p]);i.src=x.img;b.textContent='Supprimer cette photo';
+    b.onclick=async()=>{if(await ask('Supprimer cette photo ?','Supprimer','Garder')){await tx('readwrite',o=>o.delete(x.id));drawRx()}};d.append(h,i,b);$('photos').append(d)}}
+async function addPhotos(input){const p=S.who,files=[...input.files];input.value='';if(!files.length)return;$('rxMsg').textContent='Enregistrement...';let bad=0;
+  for(const f of files)try{const img=await shrink(f);await tx('readwrite',o=>o.put({id:uid(),p,at:Date.now(),img}))}catch(e){bad++}
+  try{navigator.storage?.persist?.()}catch(e){}
+  await drawRx();$('rxMsg').textContent=bad?"Photo non enregistrée. Réessayez, ou libérez de la place dans le téléphone.":'Photo enregistrée. Vérifiez que le texte est lisible.'}
+$('cam').onchange=e=>addPhotos(e.target);$('gal').onchange=e=>addPhotos(e.target);
+$('shoot').onclick=()=>$('cam').click();$('pick').onclick=()=>$('gal').click();
+$('toRx').onclick=()=>{$('today').hidden=true;$('rx').hidden=false;drawRx();scrollTo(0,0)};$('rxBack').onclick=()=>show(false);
+addEventListener('hashchange',importLink);
+resetForm();draw();importLink();
+setInterval(()=>{if(!$('dlg').open)draw()},20000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw()});
+}
+</script>
+</body>
+</html>
